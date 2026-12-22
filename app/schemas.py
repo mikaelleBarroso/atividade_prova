@@ -34,8 +34,8 @@ class FiltroPagina(BaseModel):
 
 
 class TarefaCreate(BaseModel):
-    titulo: str
-    descricao: str
+    titulo: str = Field(max_length=100)
+    descricao: str = Field(max_length=500)
     estado: EstadoTarefa
 
 

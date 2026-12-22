@@ -101,3 +101,26 @@ async def test_atualizar_tarefa_com_null_ignora_campo(
     )
     assert response.status_code == HTTPStatus.OK
     assert response.json()['titulo'] == tarefa.titulo
+
+
+@pytest.mark.parametrize(
+    ('campo', 'tamanho'),
+    [
+        ('titulo', 101),
+        ('descricao', 501),
+    ],
+)
+def test_criar_tarefa_campo_muito_longo(client, token, campo, tamanho):
+    dados = {
+        'titulo': 'Título válido',
+        'descricao': 'Descrição válida',
+        'estado': 'rascunho',
+    }
+    dados[campo] = 'a' * tamanho
+
+    response = client.post(
+        '/tarefas/',
+        headers={'Authorization': f'Bearer {token}'},
+        json=dados,
+    )
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
