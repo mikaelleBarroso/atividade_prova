@@ -74,7 +74,7 @@ async def atualizar_tarefa(
             status_code=HTTPStatus.NOT_FOUND, detail='Tarefa não encontrada'
         )
 
-    for campo, valor in dados.model_dump(exclude_unset=True).items():
+    for campo, valor in dados.model_dump(exclude_none=True).items():
         setattr(tarefa, campo, valor)
 
     await db.commit()

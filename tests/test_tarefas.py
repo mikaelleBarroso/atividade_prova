@@ -27,8 +27,14 @@ def test_criar_tarefa(client, token):
         headers={'Authorization': f'Bearer {token}'},
         json=tarefa,
     )
+    dados = response.json()
     assert response.status_code == HTTPStatus.CREATED
-    assert response.json() == {'id': 1, **tarefa}
+    assert dados['id'] == 1
+    assert dados['titulo'] == tarefa['titulo']
+    assert dados['descricao'] == tarefa['descricao']
+    assert dados['estado'] == tarefa['estado']
+    assert 'criada_em' in dados
+    assert 'atualizada_em' in dados
 
 
 @pytest.mark.asyncio
@@ -55,13 +61,14 @@ async def test_atualizar_tarefa(session, client, usuario, token):
         headers={'Authorization': f'Bearer {token}'},
         json={'estado': 'feita'},
     )
+    dados = response.json()
     assert response.status_code == HTTPStatus.OK
-    assert response.json() == {
-        'id': tarefa.id,
-        'titulo': tarefa.titulo,
-        'descricao': tarefa.descricao,
-        'estado': 'feita',
-    }
+    assert dados['id'] == tarefa.id
+    assert dados['titulo'] == tarefa.titulo
+    assert dados['descricao'] == tarefa.descricao
+    assert dados['estado'] == 'feita'
+    assert 'criada_em' in dados
+    assert 'atualizada_em' in dados
 
 
 @pytest.mark.asyncio
@@ -84,3 +91,76 @@ def test_remover_tarefa_inexistente(client, token):
         headers={'Authorization': f'Bearer {token}'},
     )
     assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+@pytest.mark.asyncio
+async def test_atualizar_tarefa_com_null_ignora_campo(
+    session, client, usuario, token
+):
+    tarefa = TarefaFactory(usuario_id=usuario.id, estado=EstadoTarefa.a_fazer)
+    session.add(tarefa)
+    await session.commit()
+
+    response = client.patch(
+        f'/tarefas/{tarefa.id}',
+        headers={'Authorization': f'Bearer {token}'},
+        json={'titulo': None},
+    )
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()['titulo'] == tarefa.titulo
+
+
+@pytest.mark.parametrize(
+    ('campo', 'tamanho'),
+    [
+        ('titulo', 101),
+        ('descricao', 501),
+    ],
+)
+def test_criar_tarefa_campo_muito_longo(client, token, campo, tamanho):
+    dados = {
+        'titulo': 'Título válido',
+        'descricao': 'Descrição válida',
+        'estado': 'rascunho',
+    }
+    dados[campo] = 'a' * tamanho
+
+    response = client.post(
+        '/tarefas/',
+        headers={'Authorization': f'Bearer {token}'},
+        json=dados,
+    )
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+
+
+@pytest.mark.asyncio
+async def test_remover_tarefa_de_outro_usuario(
+    session, client, outro_usuario, token
+):
+    tarefa = TarefaFactory(usuario_id=outro_usuario.id)
+    session.add(tarefa)
+    await session.commit()
+
+    response = client.delete(
+        f'/tarefas/{tarefa.id}',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json() == {'detail': 'Tarefa não encontrada'}
+
+
+@pytest.mark.parametrize(
+    ('campo', 'valor'),
+    [
+        ('titulo', 'ab'),
+        ('titulo', 'a' * 21),
+        ('descricao', 'ab'),
+        ('descricao', 'a' * 21),
+    ],
+)
+def test_listar_tarefas_filtro_invalido(client, token, campo, valor):
+    response = client.get(
+        f'/tarefas/?{campo}={valor}',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
