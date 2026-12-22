@@ -140,3 +140,20 @@ async def test_remover_tarefa_de_outro_usuario(
     )
     assert response.status_code == HTTPStatus.NOT_FOUND
     assert response.json() == {'detail': 'Tarefa não encontrada'}
+
+
+@pytest.mark.parametrize(
+    ('campo', 'valor'),
+    [
+        ('titulo', 'ab'),
+        ('titulo', 'a' * 21),
+        ('descricao', 'ab'),
+        ('descricao', 'a' * 21),
+    ],
+)
+def test_listar_tarefas_filtro_invalido(client, token, campo, valor):
+    response = client.get(
+        f'/tarefas/?{campo}={valor}',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+    assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
