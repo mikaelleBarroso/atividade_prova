@@ -84,3 +84,20 @@ def test_remover_tarefa_inexistente(client, token):
         headers={'Authorization': f'Bearer {token}'},
     )
     assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+@pytest.mark.asyncio
+async def test_atualizar_tarefa_com_null_ignora_campo(
+    session, client, usuario, token
+):
+    tarefa = TarefaFactory(usuario_id=usuario.id, estado=EstadoTarefa.a_fazer)
+    session.add(tarefa)
+    await session.commit()
+
+    response = client.patch(
+        f'/tarefas/{tarefa.id}',
+        headers={'Authorization': f'Bearer {token}'},
+        json={'titulo': None},
+    )
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()['titulo'] == tarefa.titulo
