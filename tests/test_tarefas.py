@@ -27,8 +27,14 @@ def test_criar_tarefa(client, token):
         headers={'Authorization': f'Bearer {token}'},
         json=tarefa,
     )
+    dados = response.json()
     assert response.status_code == HTTPStatus.CREATED
-    assert response.json() == {'id': 1, **tarefa}
+    assert dados['id'] == 1
+    assert dados['titulo'] == tarefa['titulo']
+    assert dados['descricao'] == tarefa['descricao']
+    assert dados['estado'] == tarefa['estado']
+    assert 'criada_em' in dados
+    assert 'atualizada_em' in dados
 
 
 @pytest.mark.asyncio
@@ -55,13 +61,14 @@ async def test_atualizar_tarefa(session, client, usuario, token):
         headers={'Authorization': f'Bearer {token}'},
         json={'estado': 'feita'},
     )
+    dados = response.json()
     assert response.status_code == HTTPStatus.OK
-    assert response.json() == {
-        'id': tarefa.id,
-        'titulo': tarefa.titulo,
-        'descricao': tarefa.descricao,
-        'estado': 'feita',
-    }
+    assert dados['id'] == tarefa.id
+    assert dados['titulo'] == tarefa.titulo
+    assert dados['descricao'] == tarefa.descricao
+    assert dados['estado'] == 'feita'
+    assert 'criada_em' in dados
+    assert 'atualizada_em' in dados
 
 
 @pytest.mark.asyncio

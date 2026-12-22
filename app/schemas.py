@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.models import EstadoTarefa
@@ -43,6 +45,8 @@ class TarefaResponse(TarefaCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    criada_em: datetime
+    atualizada_em: datetime
 
 
 class FiltroTarefa(FiltroPagina):
