@@ -124,3 +124,19 @@ def test_criar_tarefa_campo_muito_longo(client, token, campo, tamanho):
         json=dados,
     )
     assert response.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+
+
+@pytest.mark.asyncio
+async def test_remover_tarefa_de_outro_usuario(
+    session, client, outro_usuario, token
+):
+    tarefa = TarefaFactory(usuario_id=outro_usuario.id)
+    session.add(tarefa)
+    await session.commit()
+
+    response = client.delete(
+        f'/tarefas/{tarefa.id}',
+        headers={'Authorization': f'Bearer {token}'},
+    )
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json() == {'detail': 'Tarefa não encontrada'}
